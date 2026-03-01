@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Silvera-c</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #111;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.app {
+  margin-top: 60px;
+  width: 90%;
+  max-width: 420px;
+  text-align: center;
+}
+
+h1 {
+  font-size: 38px;
+  margin-bottom: 5px;
+}
+
+.copyright {
+  font-size: 12px;
+  opacity: 0.5;
+  margin-bottom: 10px;
+}
+
+.subtitle {
+  font-size: 13px;
+  opacity: 0.6;
+  margin-bottom: 15px;
+}
+
+.input-box {
+  display: flex;
+  margin-top: 15px;
+}
+
+input {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 5px 0 0 5px;
+}
+
+button {
+  padding: 10px 15px;
+  border: none;
+  background: #00c6ff;
+  color: white;
+  border-radius: 0 5px 5px 0;
+  cursor: pointer;
+}
+
+button:hover { opacity: 0.8; }
+
+.controls {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.clear-btn {
+  background: #ff4b5c;
+  border-radius: 5px;
+  padding: 6px 10px;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+  margin-top: 15px;
+}
+
+li {
+  background: #1e1e1e;
+  padding: 10px;
+  margin: 8px 0;
+  border-radius: 5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.task-text { flex: 1; cursor: pointer; }
+
+.completed {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
+.delete-btn {
+  background: #ff4b5c;
+  border-radius: 4px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+/* AI Section */
+.ai-section {
+  margin-top: 25px;
+  background: #1a1a1a;
+  padding: 15px;
+  border-radius: 8px;
+}
+
+.ai-title {
+  font-size: 14px;
+  margin-bottom: 8px;
+  opacity: 0.8;
+}
+
+#aiOutput {
+  margin-top: 10px;
+  font-size: 13px;
+  opacity: 0.9;
+  min-height: 40px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+  <h1>Silvera-c</h1>
+  <div class="copyright">© 2026 ÀÑDRØÌD 18</div>
+  <p class="subtitle">Organize. Execute. Win.</p>
+
+  <div class="input-box">
+    <input type="text" id="taskInput" placeholder="Type your task...">
+    <button onclick="addTask()">+</button>
+  </div>
+
+  <div class="controls">
+    <span id="taskCounter">0 Tasks</span>
+    <button class="clear-btn" onclick="clearTasks()">Clear All</button>
+  </div>
+
+  <ul id="taskList"></ul>
+
+  <!-- SILVER AI -->
+  <div class="ai-section">
+    <div class="ai-title">🤖 Silver AI Assistant</div>
+    <div class="input-box">
+      <input type="text" id="aiInput" placeholder="Ask Silver for advice...">
+      <button onclick="askAI()">Ask</button>
+    </div>
+    <div id="aiOutput"></div>
+  </div>
+
+</div>
+
+<script>
+const taskInput = document.getElementById("taskInput");
+const taskList = document.getElementById("taskList");
+const taskCounter = document.getElementById("taskCounter");
+const aiOutput = document.getElementById("aiOutput");
+
+document.addEventListener("DOMContentLoaded", loadTasks);
+
+taskInput.addEventListener("keypress", e => {
+  if (e.key === "Enter") addTask();
+});
+
+function addTask() {
+  const text = taskInput.value.trim();
+  if (!text) return;
+  createTask(text, false);
+  saveToStorage();
+  taskInput.value = "";
+  updateCounter();
+}
+
+function createTask(text, completed) {
+  const li = document.createElement("li");
+
+  const span = document.createElement("span");
+  span.textContent = text;
+  span.classList.add("task-text");
+  if (completed) span.classList.add("completed");
+
+  span.onclick = () => {
+    span.classList.toggle("completed");
+    saveToStorage();
+  };
+
+  const del = document.createElement("button");
+  del.textContent = "X";
+  del.classList.add("delete-btn");
+  del.onclick = () => {
+    li.remove();
+    saveToStorage();
+    updateCounter();
+  };
+
+  li.appendChild(span);
+  li.appendChild(del);
+  taskList.appendChild(li);
+}
+
+function saveToStorage() {
+  const tasks = [];
+  document.querySelectorAll("#taskList li").forEach(li => {
+    tasks.push({
+      text: li.querySelector(".task-text").textContent,
+      completed: li.querySelector(".task-text").classList.contains("completed")
+    });
+  });
+  localStorage.setItem("silveraTasks", JSON.stringify(tasks));
+}
+
+function loadTasks() {
+  const tasks = JSON.parse(localStorage.getItem("silveraTasks")) || [];
+  tasks.forEach(t => createTask(t.text, t.completed));
+  updateCounter();
+}
+
+function clearTasks() {
+  localStorage.removeItem("silveraTasks");
+  taskList.innerHTML = "";
+  updateCounter();
+}
+
+function updateCounter() {
+  taskCounter.textContent =
+    document.querySelectorAll("#taskList li").length + " Tasks";
+}
+
+/* SILVER AI LOGIC */
+function askAI() {
+  const input = document.getElementById("aiInput").value.toLowerCase();
+  let response = "";
+
+  if (input.includes("focus")) {
+    response = "Turn off distractions. Work 25 minutes. Rest 5. Repeat.";
+  } else if (input.includes("motivate")) {
+    response = "Discipline beats motivation. Start now, even small.";
+  } else if (input.includes("tired")) {
+    response = "Stand up. Drink water. Take a 3 minute reset.";
+  } else if (input.includes("study")) {
+    response = "Break your topic into small parts and test yourself.";
+  } else {
+    response = "Stay consistent. Small progress daily wins big.";
+  }
+
+  aiOutput.textContent = response;
+  document.getElementById("aiInput").value = "";
+}
+</script>
+
+</body>
+</html>
